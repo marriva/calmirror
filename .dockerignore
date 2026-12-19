@@ -1,0 +1,9 @@
+.git
+.github
+/dist
+/docs
+/README.md
+/LICENSE
+/docker-compose.yml
+/data
+/config

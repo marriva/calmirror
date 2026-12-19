@@ -1,0 +1,44 @@
+# calmirror — one-way CalDAV calendar mirror.
+#
+# Prepare host directories owned by uid/gid 10001 before the first start:
+#
+#   mkdir -p ./data ./config
+#   sudo chown -R 10001:10001 ./data ./config
+#   docker compose up -d
+#   docker compose logs calmirror   # prints the generated admin password once
+#
+# On hosts running a transparent DNS proxy (e.g. Clash/mihomo fake-IP) where
+# bridge networking cannot resolve upstream CalDAV hosts, replace `ports:` with
+# `network_mode: host`.
+
+name: calmirror
+
+services:
+  calmirror:
+    image: ghcr.io/marriva/calmirror:${CALMIRROR_TAG:-latest}
+    restart: unless-stopped
+    # Bound to loopback by default. Change to "8088:8088" for LAN access, or
+    # put calmirror behind a reverse proxy with TLS.
+    ports:
+      - "127.0.0.1:8088:8088"
+    environment:
+      # Default config.yaml listens on 127.0.0.1:8088, which is unreachable
+      # through Docker port publishing. Setting CALMIRROR_LISTEN exposes it to
+      # the published port and enables Basic Auth automatically.
+      CALMIRROR_LISTEN: "0.0.0.0:8088"
+    volumes:
+      # accounts.json, state.json, status.json, ui.pass
+      - ${CALMIRROR_DATA_DIR:-./data}:/var/lib/calmirror
+      # config.yaml
+      - ${CALMIRROR_CONFIG_DIR:-./config}:/etc/calmirror
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8088/livez"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

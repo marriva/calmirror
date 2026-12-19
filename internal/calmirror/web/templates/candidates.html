@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{.CSRF}}">
+<title>Calmirror — Deletion candidates for {{.RuleName}}</title>
+<style>{{template "css" .}}</style>
+</head>
+<body>
+{{template "nav" .}}
+<header>
+  <h1>Deletion candidates</h1>
+  <p class="subtitle">{{.RuleName}} <span class="meta">({{.RuleID}})</span></p>
+  <p class="meta">version {{.Version}} · as of {{.Now}} · run {{.RunID}}</p>
+</header>
+
+<p class="back"><a href="/rules/{{.RuleID}}">← Rule</a></p>
+
+<main>
+{{if .Error}}<p class="warning">{{.Error}}</p>{{end}}
+{{if .Notice}}<p class="notice">{{.Notice}}</p>{{end}}
+
+{{if .DeleteRule}}
+<p class="hint">This list is computed by the server: it contains every copy of this rule in the target calendar, including copies of active source events. Normal runs never delete them — only your confirmation below does. Copies that became invitations or could not be checked are listed with a reason and are never deleted.</p>
+{{else}}
+<p class="hint">This list is computed from the current state: copies whose source event disappeared, was cancelled, became private, or fell outside the sync window. Until confirmed, the deletion guard holds them back.</p>
+{{end}}
+
+{{if .Items}}
+<div class="scroll">
+<table class="table candidate-table">
+  <thead>
+    <tr>
+      <th>Target copy</th>
+      <th>Source UID</th>
+      <th>Reason</th>
+    </tr>
+  </thead>
+  <tbody>
+  {{range .Items}}
+    <tr>
+      <td class="href">{{.Href}}</td>
+      <td class="uid">{{.UID}}</td>
+      <td class="reason">{{.ReasonText}} <code>{{.Reason}}</code></td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<p class="empty">No candidates: there is nothing to delete and the guard is not holding anything back.</p>
+{{end}}
+
+{{if .Items}}
+<div class="card">
+  <h2>{{if .DeleteRule}}Delete copies{{else}}Confirm deletion list{{end}}</h2>
+  <p class="hint">
+    {{if .DeleteRule}}Confirming deletes the listed copies immediately. Invitation copies and unreadable copies stay in the calendar. Deleting the rule itself is a separate action below: while the rule exists, the next run will recreate copies of live events.{{else}}Confirming unlocks the guard for one run: the next run deletes exactly this list.
+    If the source changes before then, the list is recomputed, the confirmation hash no longer matches, and nothing is deleted.{{end}}
+  </p>
+  <form method="post" action="/rules/{{.RuleID}}/confirm-delete{{if .DeleteRule}}?delete=1{{end}}">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <input type="hidden" name="run_id" value="{{.RunID}}">
+    <input type="hidden" name="list_hash" value="{{.ListHash}}">
+    <div class="actions">
+      <button type="submit" class="danger">{{if .DeleteRule}}Delete copies{{else}}Confirm deletion list{{end}}</button>
+      <a class="hint" href="/">Cancel</a>
+    </div>
+  </form>
+</div>
+{{end}}
+
+{{if .DeleteRule}}
+<div class="card">
+  <h2>Delete rule</h2>
+  <p class="hint">
+    Deleting the rule does not touch copies. While the rule exists and is enabled, the next run recreates copies of live events — so delete the rule right after deleting its copies. Invitation copies are left alone because deleting them would send cancellations to attendees.
+  </p>
+  <form method="post" action="/rules/{{.RuleID}}/delete">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <div class="actions">
+      <button type="submit" class="danger">Delete rule (keep copies)</button>
+    </div>
+  </form>
+</div>
+{{end}}
+</main>
+</body>
+</html>

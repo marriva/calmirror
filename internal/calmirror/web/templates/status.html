@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{.CSRF}}">
+<title>Calmirror — Status</title>
+<style>{{template "css" .}}</style>
+</head>
+<body>
+{{template "nav" .}}
+<header>
+  <h1>Status</h1>
+  <p class="subtitle">Calendar mirror overview: see how rules are running and what the last run did.</p>
+  <p class="meta">version {{.Version}} · as of {{.Now}}{{if .RunID}} · run {{.RunID}}{{end}}</p>
+</header>
+
+<main>
+{{if .LoadWarning}}<p class="warning">{{.LoadWarning}}</p>{{end}}
+{{if .ErrorBanner}}<p class="warning">{{.ErrorBanner}}</p>{{end}}
+
+{{if .Rules}}
+<div class="scroll">
+<table class="table rule-table">
+  <thead>
+    <tr>
+      <th>Rule</th>
+      <th>Schedule</th>
+      <th>Last run</th>
+      <th>Result</th>
+    </tr>
+  </thead>
+  <tbody>
+  {{range .Rules}}
+    <tr>
+      <td>
+        <a class="rule-name" href="/rules/{{.ID}}">{{.Name}}</a>
+        <span class="rule-id">{{.ID}}</span>
+        <span class="state{{if .Enabled}} state-on{{end}}">{{.StateText}}</span>
+        <span class="rule-links"><a href="/rules/{{.ID}}/errors">errors</a> · <a href="/rules/{{.ID}}/candidates">candidates</a> · <a href="/rules/{{.ID}}/snapshot.ics">snapshot</a></span>
+      </td>
+      <td>
+        <span class="line">{{.IntervalText}}</span>
+        <span class="ago">{{.SourceSizeText}}</span>
+        <span class="ago">failures: {{.FailStreak}} · suppressed runs: {{.SuppressedRuns}}</span>
+        {{if .HasRun}}<span class="ago">errors in last run: {{.ErrorCount}}</span>{{end}}
+      </td>
+      <td>
+        <span class="ago">run</span>
+        <span class="line">{{if .HasRun}}{{.LastRun}}{{else}}never{{end}}</span>
+        <span class="ago">{{.LastRunAgo}}</span>
+        <span class="ago" style="margin-top:.4rem">success</span>
+        <span class="line">{{if .LastSuccess}}{{.LastSuccess}}{{else}}never{{end}}</span>
+        <span class="ago">{{.LastSuccessAgo}}</span>
+      </td>
+      <td class="counters">
+        {{if .HasRun}}{{.CountersText}}{{else}}nothing to show yet{{end}}
+        {{if .LastError}}<div class="error-text" style="margin-top:.35rem">{{.LastError}}</div>{{end}}
+      </td>
+    </tr>
+    {{if .Overdue}}
+    <tr class="guard">
+      <td colspan="4"><strong>Overdue.</strong> {{.OverdueReason}}. Check the account connection and logs.</td>
+    </tr>
+    {{end}}
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<p class="empty">No rules yet. Add an account and create a rule to start mirroring calendars.</p>
+{{end}}
+<section class="maintenance">
+  <h2>Maintenance</h2>
+  <p class="meta">
+    "Rebuild state" re-reads target calendars and rebuilds rule memory without creating or deleting copies.
+    "Restart process" exits calmirror with code 0 so Docker or your supervisor starts it again.
+  </p>
+  <div class="actions">
+    <form method="post" action="/state/rebuild">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <button type="submit">Rebuild state</button>
+    </form>
+    <form method="post" action="/admin/restart">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <button type="submit" class="danger">Restart process</button>
+    </form>
+  </div>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{.CSRF}}">
+<title>Calmirror — Errors for {{.RuleName}}</title>
+<style>{{template "css" .}}</style>
+</head>
+<body>
+{{template "nav" .}}
+<header>
+  <h1>Rule errors</h1>
+  <p class="subtitle">{{.RuleName}} <span class="meta">({{.RuleID}})</span> — errors from the last run, newest first.</p>
+  <p class="meta">version {{.Version}} · as of {{.Now}}</p>
+  {{if .Total}}<p class="meta">Total errors: {{.Total}}{{if lt .Shown .Total}}. Showing first {{.Shown}}{{end}}.</p>{{end}}
+</header>
+
+<p class="back"><a href="/rules/{{.RuleID}}">← Rule</a></p>
+
+<main>
+{{if .LoadWarning}}<p class="warning">{{.LoadWarning}}</p>{{end}}
+
+{{if .Items}}
+<div class="scroll">
+<table class="table error-table">
+  <thead>
+    <tr>
+      <th>Time</th>
+      <th>UID</th>
+      <th>Action</th>
+      <th>Code</th>
+      <th>Message</th>
+    </tr>
+  </thead>
+  <tbody>
+  {{range .Items}}
+    <tr>
+      <td class="time">{{if .Time}}{{.Time}}{{else}}—{{end}}</td>
+      <td class="uid">{{if .UID}}{{.UID}}{{else}}—{{end}}{{if .Href}}<span class="href">{{.Href}}</span>{{end}}</td>
+      <td>{{if .Action}}{{.Action}}{{else}}—{{end}}</td>
+      <td class="code">{{if .Code}}{{.Code}}{{else}}—{{end}}</td>
+      <td class="text">{{.Text}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else if .LoadWarning}}
+<p class="empty">Error list is unavailable while status.json cannot be read.</p>
+{{else}}
+<p class="empty">No errors: the last run completed cleanly.</p>
+{{end}}
+</main>
+</body>
+</html>

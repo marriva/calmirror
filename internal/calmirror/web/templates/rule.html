@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{.CSRF}}">
+<title>Calmirror — Rules</title>
+<style>{{template "css" .}}</style>
+</head>
+<body>
+{{template "nav" .}}
+<header>
+  <h1>{{if .Editing}}Rule{{else}}Rules{{end}}</h1>
+  <p class="subtitle">What the mirror copies: calendar pair, event fields, start date, and interval.</p>
+  <p class="meta">version {{.Version}} · as of {{.Now}}</p>
+</header>
+
+<main>
+{{if .Error}}<p class="warning">{{.Error}}</p>{{end}}
+{{if .StatusWarning}}<p class="warning">{{.StatusWarning}} <a href="/rules/{{.EditID}}/errors">Errors →</a></p>{{end}}
+{{if .Notice}}<p class="notice">{{.Notice}}</p>{{end}}
+
+{{if .Editing}}
+<p class="back"><a href="/rules">← All rules</a></p>
+{{else}}
+{{if .Items}}
+{{range .Items}}
+<section class="card">
+  <h2><a href="/rules/{{.ID}}">{{.Name}}</a> <span class="muted">({{.ID}})</span></h2>
+  <dl class="facts">
+    <div><dt>Source</dt><dd>{{.SourceText}}</dd></div>
+    <div><dt>Target</dt><dd>{{.TargetText}}</dd></div>
+    <div><dt>Fields</dt><dd>{{.FieldsText}}</dd></div>
+    <div><dt>Private events</dt><dd>{{if .IncludePrivate}}copied{{else}}skipped{{end}}</dd></div>
+    <div><dt>Sync from</dt><dd>{{.SyncFrom}}</dd></div>
+    <div><dt>Interval</dt><dd>{{.IntervalText}}</dd></div>
+    <div><dt>State</dt><dd>{{if .Enabled}}enabled{{else}}disabled{{end}}</dd></div>
+  </dl>
+  <div class="actions">
+    <a class="btn primary" href="/rules/{{.ID}}">Edit</a>
+    {{if $.CanRun}}
+    <form method="post" action="/rules/{{.ID}}/run">
+      <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+      <button type="submit">Run now</button>
+    </form>
+    <form method="post" action="/rules/{{.ID}}/dry-run">
+      <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+      <button type="submit">Dry run</button>
+    </form>
+    {{end}}
+    <form method="post" action="/rules/{{.ID}}/toggle">
+      <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+      <button type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button>
+    </form>
+    <form method="post" action="/rules/{{.ID}}/delete">
+      <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+      <button type="submit" class="danger">Delete</button>
+    </form>
+    <a class="btn danger" href="/rules/{{.ID}}/candidates?delete=1">Delete with copies…</a>
+  </div>
+  <p class="linkbar">
+    <span>"Delete" removes only the rule — existing copies stay in the target calendar.</span>
+    <a href="/rules/{{.ID}}/candidates">Deletion candidates</a>
+    <a href="/rules/{{.ID}}/errors">Errors</a>
+    <a href="/rules/{{.ID}}/snapshot.ics">Snapshot .ics</a>
+  </p>
+</section>
+{{end}}
+{{else}}
+<p class="empty">No rules yet. Add an account and create your first rule to start mirroring events.</p>
+{{end}}
+{{end}}
+
+{{if or .Editing .Connections}}
+<section class="card">
+  <h2>{{if .Editing}}Edit rule{{else}}New rule{{end}}</h2>
+
+  {{if .Editing}}
+  <dl class="facts">
+    <div><dt>Source</dt><dd>{{.SourceText}}</dd></div>
+    <div><dt>Target</dt><dd>{{.TargetText}}</dd></div>
+  </dl>
+  <p class="hint">Source and target are fixed: to mirror a different pair of calendars, delete the rule and create a new one. Already mirrored copies stay in the target calendar.</p>
+  {{end}}
+
+  <p class="hint">Edits made to copies in the target calendar are not preserved: the next run restores each copy from the source and sends a notification. Edit events in the source calendar.</p>
+
+  <form method="post" action="{{.FormAction}}">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    {{if .Editing}}
+    <input type="hidden" name="source_connection" value="{{.Form.SourceConnection}}">
+    <input type="hidden" name="source_calendar" value="{{.Form.SourceCalendar}}">
+    <input type="hidden" name="target_connection" value="{{.Form.TargetConnection}}">
+    <input type="hidden" name="target_calendar" value="{{.Form.TargetCalendar}}">
+    {{end}}
+
+    <div class="fields">
+      <label>Name
+        <input type="text" name="name" value="{{.Form.Name}}" placeholder="e.g. Work → Family">
+        <span class="hint">If left blank, the rule ID is displayed.</span>
+      </label>
+      {{if not .Editing}}
+      <label>Source — account
+        <select name="source_connection">
+          <option value="">— choose —</option>
+          {{range .Connections}}<option value="{{.ID}}"{{if eq .ID $.Form.SourceConnection}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+      </label>
+      <label>Source — calendar
+        <select name="source_calendar">
+          <option value="">— choose —</option>
+          {{range .Connections}}{{$connection := .}}<optgroup label="{{.Label}}">
+            {{range .Calendars}}<option value="{{.Path}}"{{if and (eq .Path $.Form.SourceCalendar) (eq $connection.ID $.Form.SourceConnection)}} selected{{end}}>{{.Label}}</option>{{end}}
+          </optgroup>{{end}}
+        </select>
+        <span class="hint">Calendars discovered when the account was checked.</span>
+      </label>
+      <label>Target — account
+        <select name="target_connection">
+          <option value="">— choose —</option>
+          {{range .Connections}}<option value="{{.ID}}"{{if eq .ID $.Form.TargetConnection}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+      </label>
+      <label>Target — calendar
+        <select name="target_calendar">
+          <option value="">— choose —</option>
+          {{range .Connections}}{{$connection := .}}<optgroup label="{{.Label}}">
+            {{range .Calendars}}<option value="{{.Path}}"{{if and (eq .Path $.Form.TargetCalendar) (eq $connection.ID $.Form.TargetConnection)}} selected{{end}}>{{.Label}}</option>{{end}}
+          </optgroup>{{end}}
+        </select>
+        <span class="hint">Destination calendar. Source and target must be different calendars.</span>
+      </label>
+      {{end}}
+      <label>Sync from date
+        <input type="date" name="sync_from" value="{{.Form.SyncFrom}}" required>
+        <span class="hint">Events before this date are ignored. Defaults to today.</span>
+      </label>
+      <label>Interval
+        <input type="text" name="interval" value="{{.Form.Interval}}" placeholder="10m" required>
+        <span class="hint">Go duration format: 10m (every 10 minutes), 1h, 90m.</span>
+      </label>
+    </div>
+
+    <fieldset class="checks">
+      <legend>Fields to copy</legend>
+      {{range .Fields}}
+      <div class="check-row">
+        <label class="check"><input type="checkbox" name="fields" value="{{.Key}}"{{if or .Checked .Locked}} checked{{end}}{{if .Locked}} disabled{{end}}> {{.Label}}</label>
+        {{if .Locked}}<input type="hidden" name="fields" value="{{.Key}}">{{end}}
+        <span class="hint">{{.Hint}}</span>
+      </div>
+      {{end}}
+    </fieldset>
+
+    <div class="toggles">
+      <label class="check"><input type="checkbox" name="include_private"{{if .Form.IncludePrivate}} checked{{end}}> Copy private events</label>
+      <span class="hint">When unchecked, events marked CLASS:PRIVATE are skipped.</span>
+      <label class="check"><input type="checkbox" name="enabled"{{if .Form.Enabled}} checked{{end}}> Rule enabled</label>
+      <span class="hint">Disabled rules stay in the list but do not run on a schedule.</span>
+    </div>
+
+    <p><button type="submit" class="btn primary">{{.SubmitText}}</button></p>
+  </form>
+
+  {{if .Editing}}
+  <div class="actions">
+    {{if .CanRun}}
+    <form method="post" action="/rules/{{.EditID}}/run">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <button type="submit">Run now</button>
+    </form>
+    <form method="post" action="/rules/{{.EditID}}/dry-run">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <button type="submit">Dry run</button>
+    </form>
+    {{end}}
+    <form method="post" action="/rules/{{.EditID}}/toggle">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <button type="submit">{{if .Form.Enabled}}Disable{{else}}Enable{{end}}</button>
+    </form>
+    <form method="post" action="/rules/{{.EditID}}/delete">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <button type="submit" class="danger">Delete</button>
+    </form>
+    <a class="btn danger" href="/rules/{{.EditID}}/candidates?delete=1">Delete with copies…</a>
+  </div>
+  <p class="linkbar">
+    <span>"Delete" removes only the rule — existing copies stay in the target calendar.</span>
+    <a href="/rules/{{.EditID}}/candidates">Deletion candidates</a>
+    <a href="/rules/{{.EditID}}/errors">Errors</a>
+    <a href="/rules/{{.EditID}}/snapshot.ics">Snapshot .ics</a>
+  </p>
+  {{end}}
+</section>
+{{else}}
+<section class="card">
+  <h2>New rule</h2>
+  <p class="warning">Add an account first: a CalDAV account is required to pick calendars. <a href="/connections">Go to accounts</a>.</p>
+</section>
+{{end}}
+</main>
+
+</body>
+</html>

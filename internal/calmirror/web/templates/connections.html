@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{.CSRF}}">
+<title>Calmirror — Accounts</title>
+<style>{{template "css" .}}</style>
+</head>
+<body>
+{{template "nav" .}}
+<header>
+  <h1>Accounts</h1>
+  <p class="subtitle">CalDAV accounts used by mirror rules. calmirror checks credentials before saving.</p>
+  <p class="meta">version {{.Version}} · as of {{.Now}}</p>
+</header>
+
+<main>
+{{if .Error}}<p class="warning">{{.Error}}</p>{{end}}
+{{if .Notice}}<p class="notice">{{.Notice}}</p>{{end}}
+
+{{if .Items}}
+{{range .Items}}
+<section class="card">
+  <h2>{{.Name}} <span class="muted">({{.ID}})</span></h2>
+  <dl class="facts">
+    <div><dt>URL</dt><dd><code>{{.URL}}</code></dd></div>
+    <div><dt>Username</dt><dd>{{if .Username}}{{.Username}}{{else}}<span class="muted">not set</span>{{end}}</dd></div>
+    <div><dt>Password</dt><dd>{{if .HasPassword}}saved (never returned to the form){{else}}not set{{end}}</dd></div>
+    <div><dt>Calendars</dt><dd>{{.CalendarSummary}}</dd></div>
+  </dl>
+  {{if .Calendars}}
+  <ul class="calendars">
+    {{range .Calendars}}<li><span class="cal-name">{{.Name}}</span> <code>{{.Path}}</code></li>{{end}}
+  </ul>
+  {{end}}
+  {{if .UsedBy}}<p class="warning small">Used by rules: {{.UsedByText}}. Remove the account from those rules before deleting it.</p>{{end}}
+  <div class="actions">
+    <form method="post" action="/connections/{{.ID}}/test">
+      <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+      <button type="submit">Test</button>
+    </form>
+    <form method="post" action="/connections/{{.ID}}/refresh">
+      <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+      <button type="submit">Refresh calendars</button>
+    </form>
+    <form method="post" action="/connections/{{.ID}}/delete">
+      <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+      <button type="submit" class="danger"{{if .UsedBy}} disabled title="Remove this account from rules first"{{end}}>Delete</button>
+    </form>
+  </div>
+  <details class="edit"{{if .Editing}} open{{end}}>
+    <summary>Edit</summary>
+    <form method="post" action="/connections">
+      <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+      <input type="hidden" name="id" value="{{.ID}}">
+      <div class="fields">
+        <label>Name
+          <input type="text" name="name" value="{{.Form.Name}}" placeholder="e.g. Work CalDAV">
+        </label>
+        <label>CalDAV URL
+          <input type="url" name="url" value="{{.Form.URL}}" placeholder="https://caldav.example.com" required>
+        </label>
+        <label>Username
+          <input type="text" name="username" value="{{.Form.Username}}" autocomplete="username">
+        </label>
+        <label>Password
+          <input type="password" name="password" value="" placeholder="leave blank to keep current" autocomplete="new-password">
+          <span class="hint">Leave blank to keep the saved password. Stored passwords are never sent back to the browser.</span>
+        </label>
+      </div>
+      <p><button type="submit" class="btn primary">Test and save</button></p>
+    </form>
+  </details>
+</section>
+{{end}}
+{{else}}
+<p class="empty">No accounts yet. Add a CalDAV account so rules can pick calendars from it.</p>
+{{end}}
+
+<section class="card">
+  <h2>Add account</h2>
+  <p class="muted">Before saving, calmirror verifies login and fetches the calendar list. If the check fails, accounts.json is left untouched.</p>
+  <form method="post" action="/connections">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <div class="fields">
+      <label>Name
+        <input type="text" name="name" value="{{.AddForm.Name}}" placeholder="e.g. Work CalDAV">
+        <span class="hint">If left blank, the server URL is used as the name.</span>
+      </label>
+      <label>CalDAV URL
+        <input type="url" name="url" value="{{.AddForm.URL}}" placeholder="https://caldav.example.com" required>
+      </label>
+      <label>Username
+        <input type="text" name="username" value="{{.AddForm.Username}}" autocomplete="username">
+      </label>
+      <label>Password
+        <input type="password" name="password" value="" placeholder="app-specific password" autocomplete="new-password">
+        <span class="hint">Use an app-specific password for iCloud, Yandex, or similar providers.</span>
+      </label>
+    </div>
+    <p><button type="submit" class="btn primary">Test and add</button></p>
+  </form>
+</section>
+</main>
+</body>
+</html>
