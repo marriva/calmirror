@@ -57,8 +57,8 @@ func TestLoadAppliesDefaults(t *testing.T) {
 	if cfg.DefaultInterval != 10*time.Minute {
 		t.Errorf("DefaultInterval = %s, want 10m", cfg.DefaultInterval)
 	}
-	if cfg.Timezone != "Europe/Moscow" {
-		t.Errorf("Timezone = %q, want %q", cfg.Timezone, "Europe/Moscow")
+	if cfg.Timezone != "UTC" {
+		t.Errorf("Timezone = %q, want %q", cfg.Timezone, "UTC")
 	}
 	// Load does not invent an admin user; a generated config writes one, and an
 	// operator who writes auth explicitly keeps it.

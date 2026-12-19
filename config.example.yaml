@@ -1,0 +1,13 @@
+listen: 127.0.0.1:8088
+data_dir: /var/lib/calmirror
+log_lines: 500
+default_interval: 10m
+timezone: UTC
+auth:
+  user: admin
+  password_file: /var/lib/calmirror/ui.pass
+notify:
+  webhook_url: ""
+  heartbeat_url: ""
+  after_failures: 3
+  heartbeat_grace: 45m

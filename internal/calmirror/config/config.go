@@ -37,7 +37,7 @@ const (
 	defaultListen         = "127.0.0.1:8088"
 	defaultLogLines       = 500
 	defaultInterval       = 10 * time.Minute
-	defaultTimezone       = "Europe/Moscow"
+	defaultTimezone       = "UTC"
 	defaultAfterFailures  = 3
 	defaultHeartbeatGrace = 45 * time.Minute
 

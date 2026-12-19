@@ -53,15 +53,33 @@ calmirror --config ./config/config.yaml
 
 ## Configuration
 
-On first start, `calmirror` creates `config.yaml` and a random `ui.pass` in the data directory:
+On first start, `calmirror` creates `config.yaml` and a random `ui.pass` in the data directory. See [`config.example.yaml`](config.example.yaml) for a full template (unknown keys are rejected):
+
+```yaml
+listen: 127.0.0.1:8088
+data_dir: /var/lib/calmirror
+log_lines: 500
+default_interval: 10m
+timezone: UTC
+auth:
+  user: admin
+  password_file: /var/lib/calmirror/ui.pass
+notify:
+  webhook_url: ""
+  heartbeat_url: ""
+  after_failures: 3
+  heartbeat_grace: 45m
+```
 
 - `listen` — HTTP address for the web UI and health endpoints (default `127.0.0.1:8088`). Override at runtime with the `CALMIRROR_LISTEN` environment variable (useful in containers without editing `config.yaml`).
 - `data_dir` — directory for `accounts.json`, `state.json`, `status.json`, and `ui.pass` (default `/var/lib/calmirror`).
-- `default_interval` — fallback sync interval in Go duration format (e.g. `10m`, `1h`).
-- `timezone` — IANA timezone for floating dates and the UI (embedded via `time/tzdata`).
+- `log_lines` — in-memory ring buffer size for `/logs` (default `500`).
+- `default_interval` — fallback sync interval in Go duration format (default `10m`, e.g. `15m`, `1h`).
+- `timezone` — IANA timezone for floating dates and the UI (default `UTC`; e.g. `Europe/Moscow`, `America/New_York`, embedded via `time/tzdata`).
 - `auth.user` / `auth.password_file` — Basic Auth credentials when listening outside loopback.
 - `notify.webhook_url` — optional webhook for consecutive failures, recovery, guard-blocked deletions, and repaired target copies.
 - `notify.heartbeat_url` — optional deadman-switch URL pinged after healthy runs.
+- `notify.after_failures` / `notify.heartbeat_grace` — alert threshold and deadman grace duration (defaults `3` and `45m`).
 
 Endpoints requiring no auth (for healthchecks and probes): `GET /livez` and `GET /healthz`.
 
